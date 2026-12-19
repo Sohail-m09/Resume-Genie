@@ -175,10 +175,10 @@ def get_user_jobs(
         )
 
         if user is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Session not found.",
-            )
+            return {
+                "user_id": None,
+                "jobs": [],
+            }
 
         jobs = get_jobs_by_user(
             db=db,

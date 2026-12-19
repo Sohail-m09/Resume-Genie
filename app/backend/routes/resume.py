@@ -122,10 +122,10 @@ def get_user_resumes(
         )
 
         if user is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Session not found.",
-            )
+            return {
+                "user_id": None,
+                "resumes": [],
+            }
 
         resumes = get_resumes_by_user(
             db=db,
