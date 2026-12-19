@@ -1610,6 +1610,7 @@ from frontend.api_client import (
     run_resume_genie,
     ask_career_coach,
     generate_cover_letter,
+    download_resume_pdf,
 )
 
 
@@ -3245,34 +3246,38 @@ if resume_genie_result is not None:
 
         st.markdown("### 📄 Download Tailored Resume")
 
-        pdf_path = resume_genie_result.get(
-            "pdf"
-        )
+        pdf_name = resume_genie_result.get("pdf")
 
-        if pdf_path:
+        if pdf_name:
 
-            pdf_file = Path(
-                pdf_path
-            )
+            pdf_cache_key = f"pdf_bytes_{pdf_name}"
 
-            if pdf_file.exists():
+            if pdf_cache_key not in st.session_state:
+                try:
+                    st.session_state[pdf_cache_key] = (
+                        download_resume_pdf(
+                            pdf_name=pdf_name,
+                            session_id=session_id,
+                        )
+                    )
+                except requests.exceptions.RequestException:
+                    st.session_state[pdf_cache_key] = None
+
+            pdf_bytes = st.session_state[pdf_cache_key]
+
+            if pdf_bytes:
 
                 st.success(
                     "Tailored resume PDF is ready."
                 )
 
-                with open(
-                    pdf_file,
-                    "rb",
-                ) as file:
-
-                    st.download_button(
-                        label="⬇️ Download Tailored Resume",
-                        data=file,
-                        file_name=pdf_file.name,
-                        mime="application/pdf",
-                        key="download_tailored_resume",
-                    )
+                st.download_button(
+                    label="⬇️ Download Tailored Resume",
+                    data=pdf_bytes,
+                    file_name="Tailored_Resume.pdf",
+                    mime="application/pdf",
+                    key="download_tailored_resume",
+                )
 
             else:
 

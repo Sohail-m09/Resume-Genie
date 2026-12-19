@@ -230,3 +230,24 @@ def generate_cover_letter(
     response.raise_for_status()
 
     return response.json()
+
+def download_resume_pdf(
+    pdf_name: str,
+    session_id: str,
+) -> bytes:
+
+    url = f"{BACKEND_URL}/api/resume-genie/download/{pdf_name}"
+
+    headers = {
+        "X-Session-ID": session_id,
+    }
+
+    response = requests.get(
+        url,
+        headers=headers,
+        timeout=60,
+    )
+
+    response.raise_for_status()
+
+    return response.content

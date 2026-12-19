@@ -2,7 +2,7 @@ from pydantic import BaseModel
 from schemas.resume import Resume
 from schemas.job_description import JobDescription
 import uuid
-
+import logging
 from application.resume_input import (
     process_resume_input,
 )
@@ -156,6 +156,16 @@ def run_resume_genie(
         job_description=job_description,
         tailoring_plan=tailoring_plan,
     )
+
+    # A resume with no work experience must never get an experience
+    # section. The LLM sometimes adds placeholder text, so repair it
+    # in code instead of rejecting the whole run.
+    if not resume.experience and tailored_resume.experience:
+        logging.warning(
+            "LLM added experience to a resume with none; removed: %s",
+            tailored_resume.experience,
+        )
+        tailored_resume.experience = []
 
     # --------------------------------------------------
     # 6. Validate tailored resume

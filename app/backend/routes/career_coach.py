@@ -1,7 +1,7 @@
+from backend.services.session_dependency import require_session_id
 from fastapi import (
     APIRouter,
     Depends,
-    Header,
     HTTPException,
 )
 
@@ -33,10 +33,7 @@ router = APIRouter(
 @router.post("/ask")
 def ask_career_coach_endpoint(
     request: CareerCoachRequest,
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """

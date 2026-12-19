@@ -1,10 +1,9 @@
 from fastapi import (
     APIRouter,
     Depends,
-    Header,
     HTTPException,
 )
-
+from backend.services.session_dependency import require_session_id
 from sqlalchemy.orm import Session
 
 from backend.services.db_dependency import (
@@ -33,10 +32,7 @@ router = APIRouter(
 @router.post("/generate")
 def generate_cover_letter_endpoint(
     request: CoverLetterRequest,
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """

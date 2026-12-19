@@ -4,11 +4,10 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
-    Header,
     HTTPException,
     UploadFile,
 )
-
+from backend.services.session_dependency import require_session_id
 from sqlalchemy.orm import Session
 
 from backend.services.db_dependency import (
@@ -25,8 +24,8 @@ from backend.services.resume_service import (
 
 from backend.services.file_service import (
     validate_pdf_file,
-    sanitize_filename,
-    cleanup_file,
+    save_upload,
+    cleanup_upload,
 )
 
 
@@ -39,10 +38,7 @@ router = APIRouter(
 @router.post("/upload")
 async def upload_resume(
     file: UploadFile = File(...),
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """
@@ -55,15 +51,6 @@ async def upload_resume(
             detail="Only PDF resume files are supported.",
         )
 
-    upload_directory = Path(
-        "data/uploads"
-    )
-
-    upload_directory.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
-
     content = await file.read()
 
     validate_pdf_file(
@@ -72,17 +59,12 @@ async def upload_resume(
         content=content,
     )
 
-    safe_filename = sanitize_filename(
-        file.filename
+    file_path = save_upload(
+        content=content,
+        filename=file.filename,
     )
 
-    file_path = (
-        upload_directory / safe_filename
-    )
-
-    file_path.write_bytes(
-        content
-    )
+    safe_filename = file_path.name
 
     try:
 
@@ -111,6 +93,7 @@ async def upload_resume(
         raise
 
     except Exception:
+        cleanup_upload(str(file_path))
         raise HTTPException(
             status_code=500,
             detail="Resume processing failed.",
@@ -119,10 +102,7 @@ async def upload_resume(
 
 @router.get("/list")
 def get_user_resumes(
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """
@@ -142,10 +122,10 @@ def get_user_resumes(
         )
 
         if user is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Session not found.",
-            )
+            return {
+                "user_id": None,
+                "resumes": [],
+            }
 
         resumes = get_resumes_by_user(
             db=db,
