@@ -1,5 +1,5 @@
 from sqlalchemy.orm import Session
-
+from backend.services.pdf_storage import store_user_pdf
 from application.pipeline import run_resume_genie
 
 from database.repositories.resume_repository import (
@@ -180,6 +180,13 @@ def run_complete_resume_genie(
         removed_sections=removed_sections,
         removed_projects=removed_projects,
     )
+
+    # Keep the PDF in this user's own folder; return only its name.
+    if result.get("pdf"):
+        result["pdf"] = store_user_pdf(
+            user_id=user_id,
+            pdf_path=result["pdf"],
+        )
 
     # --------------------------------------------------
     # 8. Prepare Application data

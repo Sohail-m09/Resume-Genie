@@ -3,7 +3,9 @@ from fastapi import (
     Depends,
     HTTPException,
 )
+from fastapi.responses import FileResponse
 
+from backend.services.pdf_storage import find_user_pdf
 from sqlalchemy.orm import Session
 from backend.services.session_dependency import require_session_id
 from backend.schemas.resume_genie import (
@@ -114,3 +116,40 @@ def run_resume_genie_endpoint(
             status_code=500,
             detail="Resume Genie workflow failed.",
         )
+
+@router.get("/download/{pdf_name}")
+def download_tailored_pdf(
+    pdf_name: str,
+    session_id: str = Depends(require_session_id),
+    db: Session = Depends(get_db),
+):
+    """
+    Download a tailored resume PDF that belongs to the
+    current session user.
+    """
+
+    from database.repositories import get_user_by_session_id
+
+    user = get_user_by_session_id(
+        db=db,
+        session_id=session_id,
+    )
+
+    pdf_path = (
+        find_user_pdf(user_id=user.id, pdf_name=pdf_name)
+        if user is not None
+        else None
+    )
+
+    # Same answer for "no user", "bad name" and "not yours".
+    if pdf_path is None:
+        raise HTTPException(
+            status_code=404,
+            detail="File not found.",
+        )
+
+    return FileResponse(
+        path=str(pdf_path),
+        media_type="application/pdf",
+        filename=pdf_name,
+    )
