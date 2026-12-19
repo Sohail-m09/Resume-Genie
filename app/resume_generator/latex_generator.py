@@ -1,35 +1,17 @@
 from pathlib import Path
 
 from resume_generator.tailoring import TailoredResume
-
+from resume_generator.latex_safety import (
+    EMAIL_PATTERN,
+    build_link,
+    escape_latex,
+    normalize_url,
+)
 
 TEMPLATE_PATH = Path(__file__).with_name(
     "latex_template.tex"
 )
 
-
-def escape_latex(text: str) -> str:
-    """
-    Escape characters that have special meaning in LaTeX.
-    """
-
-    replacements = {
-        "\\": r"\textbackslash{}",
-        "&": r"\&",
-        "%": r"\%",
-        "$": r"\$",
-        "#": r"\#",
-        "_": r"\_",
-        "{": r"\{",
-        "}": r"\}",
-        "~": r"\textasciitilde{}",
-        "^": r"\textasciicircum{}",
-    }
-
-    for char, replacement in replacements.items():
-        text = text.replace(char, replacement)
-
-    return text
 
 def format_skills(skills: list[str]) -> str:
     """
@@ -372,6 +354,8 @@ def build_contact_line(
     """
     Build a clean clickable contact line from
     the original resume information.
+
+    Links are created only for values that pass strict checks.
     """
 
     contact = extract_personal_information(
@@ -381,8 +365,16 @@ def build_contact_line(
     first_line_values = []
 
     if contact["email"]:
+        email = contact["email"].strip()
+
+        mailto = (
+            f"mailto:{email}"
+            if EMAIL_PATTERN.match(email)
+            else None
+        )
+
         first_line_values.append(
-            rf"\href{{mailto:{contact['email']}}}{{{escape_latex(contact['email'])}}}"
+            build_link(mailto, email)
         )
 
     if contact["phone"]:
@@ -402,31 +394,19 @@ def build_contact_line(
     links = []
 
     if contact["linkedin"]:
-        linkedin_url = contact["linkedin"]
-
-        if not linkedin_url.startswith(
-            ("http://", "https://")
-        ):
-            linkedin_url = (
-                "https://" + linkedin_url
-            )
-
         links.append(
-            rf"\href{{{linkedin_url}}}{{{escape_latex(contact['linkedin'])}}}"
+            build_link(
+                normalize_url(contact["linkedin"]),
+                contact["linkedin"],
+            )
         )
 
     if contact["github"]:
-        github_url = contact["github"]
-
-        if not github_url.startswith(
-            ("http://", "https://")
-        ):
-            github_url = (
-                "https://" + github_url
-            )
-
         links.append(
-            rf"\href{{{github_url}}}{{{escape_latex(contact['github'])}}}"
+            build_link(
+                normalize_url(contact["github"]),
+                contact["github"],
+            )
         )
 
     if links:

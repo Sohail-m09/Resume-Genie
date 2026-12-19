@@ -1,6 +1,12 @@
-from pathlib import Path
+import logging
 import shutil
 import subprocess
+from pathlib import Path
+
+
+logger = logging.getLogger(__name__)
+
+LATEX_TIMEOUT_SECONDS = 90
 
 
 def build_pdf(
@@ -10,6 +16,8 @@ def build_pdf(
 ) -> Path:
     """
     Write LaTeX source to disk and compile it into a PDF.
+
+    Detailed LaTeX errors are logged on the server only.
     """
 
     output_path = Path(output_directory)
@@ -34,25 +42,34 @@ def build_pdf(
             "pdflatex is available on PATH."
         )
 
-    result = subprocess.run(
-        [
-            pdflatex,
-            "-interaction=nonstopmode",
-            "-halt-on-error",
-            f"-output-directory={output_path}",
-            str(tex_path),
-        ],
-        capture_output=True,
-        text=True,
-    )
+    try:
+        result = subprocess.run(
+            [
+                pdflatex,
+                "-interaction=nonstopmode",
+                "-halt-on-error",
+                "-no-shell-escape",
+                f"-output-directory={output_path}",
+                str(tex_path),
+            ],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=LATEX_TIMEOUT_SECONDS,
+        )
+    except subprocess.TimeoutExpired:
+        logger.error(
+            "LaTeX compilation timed out after %s seconds.",
+            LATEX_TIMEOUT_SECONDS,
+        )
+        raise RuntimeError("LaTeX compilation timed out.")
 
     if result.returncode != 0:
-        raise RuntimeError(
-            "LaTeX compilation failed.\n\n"
-            + result.stdout
-            + "\n"
-            + result.stderr
+        logger.error(
+            "LaTeX compilation failed:\n%s",
+            result.stdout[-3000:],
         )
+        raise RuntimeError("LaTeX compilation failed.")
 
     pdf_path = output_path / f"{filename}.pdf"
 
