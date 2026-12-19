@@ -1,12 +1,11 @@
 from fastapi import (
     APIRouter,
     Depends,
-    Header,
     HTTPException,
 )
 
 from sqlalchemy.orm import Session
-
+from backend.services.session_dependency import require_session_id
 from backend.schemas.resume_genie import (
     ResumeGenieRequest,
 )
@@ -29,10 +28,7 @@ router = APIRouter(
 @router.post("/run")
 def run_resume_genie_endpoint(
     request: ResumeGenieRequest,
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """

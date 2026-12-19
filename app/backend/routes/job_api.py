@@ -4,11 +4,10 @@ from fastapi import (
     APIRouter,
     Depends,
     File,
-    Header,
     HTTPException,
     UploadFile,
 )
-
+from backend.services.session_dependency import require_session_id
 from sqlalchemy.orm import Session
 
 from backend.schemas.requests import (
@@ -22,8 +21,8 @@ from backend.services.job_service import (
 
 from backend.services.file_service import (
     validate_pdf_file,
-    sanitize_filename,
-    cleanup_file,
+    save_upload,
+    cleanup_upload,
 )
 
 from backend.services.db_dependency import (
@@ -44,10 +43,7 @@ router = APIRouter(
 @router.post("/text")
 def upload_job_text(
     request: JobTextRequest,
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """
@@ -87,10 +83,7 @@ def upload_job_text(
 @router.post("/pdf")
 async def upload_job_pdf(
     file: UploadFile = File(...),
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """
@@ -106,14 +99,6 @@ async def upload_job_pdf(
             ),
         )
 
-    upload_directory = Path(
-        "data/uploads"
-    )
-
-    upload_directory.mkdir(
-        parents=True,
-        exist_ok=True,
-    )
 
     content = await file.read()
 
@@ -123,17 +108,12 @@ async def upload_job_pdf(
         content=content,
     )
 
-    safe_filename = sanitize_filename(
-        file.filename
+    file_path = save_upload(
+        content=content,
+        filename=file.filename,
     )
 
-    file_path = (
-        upload_directory / safe_filename
-    )
-
-    file_path.write_bytes(
-        content
-    )
+    safe_filename = file_path.name
 
     try:
 
@@ -170,16 +150,12 @@ async def upload_job_pdf(
 
     finally:
 
-        cleanup_file(
-            str(file_path)
-        )
+        cleanup_upload(str(file_path))
+
 
 @router.get("/list")
 def get_user_jobs(
-    session_id: str = Header(
-        ...,
-        alias="X-Session-ID",
-    ),
+    session_id: str = Depends(require_session_id),
     db: Session = Depends(get_db),
 ):
     """
