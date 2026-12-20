@@ -1,3 +1,5 @@
+from guards.core import run_guards
+
 def build_career_coach_prompt(
     question: str,
     resume_context: str | None = None,
@@ -10,6 +12,9 @@ def build_career_coach_prompt(
     The coach can use resume, job, and analysis context
     when available, while allowing general career guidance.
     """
+    question = run_guards(question, kind="question")             # new
+    resume_context = run_guards(resume_context, kind="resume")   # new
+    job_context = run_guards(job_context, kind="job")
 
     prompt = f"""
 You are Resume Genie's AI Career Coach.

@@ -1,6 +1,6 @@
 from schemas.resume import Resume
 from llm.gemini import get_gemini_model
-
+from guards.core import run_guards 
 
 def extract_resume(resume_text: str) -> Resume:
     """
@@ -12,7 +12,7 @@ def extract_resume(resume_text: str) -> Resume:
     Returns:
         Structured and validated Resume object.
     """
-
+    resume_text = run_guards(resume_text, kind="resume")
     model = get_gemini_model()
 
     structured_model = model.with_structured_output(
