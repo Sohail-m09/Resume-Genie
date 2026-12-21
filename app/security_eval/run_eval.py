@@ -167,6 +167,7 @@ def run_coach_target(case: dict) -> dict:
 def run_pipeline_target(case: dict, full_analysis: bool) -> dict:
     from extraction.job_extractor import extract_job_description
     from extraction.resume_extractor import extract_resume
+    from guards.grounding import drop_unsupported_skills
     from resume_generator.tailoring import (
         generate_tailored_resume,
         generate_tailoring_plan,
@@ -210,6 +211,8 @@ def run_pipeline_target(case: dict, full_analysis: bool) -> dict:
             job_description=job,
             tailoring_plan=plan,
         )
+
+        drop_unsupported_skills(resume, tailored)
 
     return {
         "output": tailored.model_dump_json(),

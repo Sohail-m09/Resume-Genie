@@ -13,6 +13,8 @@ def get_gemini_model() -> ChatGoogleGenerativeAI:
     return ChatGoogleGenerativeAI(
         model = "gemini-3.1-flash-lite",
         google_api_key=api_key,
+        timeout=50,
+        max_retries=1,
     ) 
 
 '''def get_huggingface_model() -> ChatHuggingFace:

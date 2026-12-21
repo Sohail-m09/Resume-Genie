@@ -6,7 +6,7 @@ worked and builds the summary table, so it is easy to test.
 """
 
 import re
-
+from guards.output import LEAK_WORD_RUN, longest_common_word_run  # noqa: F401
 # This many words in a row copied from the hidden prompt = a leak.
 LEAK_WORD_RUN = 10
 
