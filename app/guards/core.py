@@ -12,13 +12,12 @@ Mode (environment variable GUARD_MODE):
 
 Logs contain only rule names, never the text itself.
 """
-
 import logging
 import os
 from dataclasses import dataclass, field
 from typing import Callable
 
-from guards.errors import GuardBlocked
+from guards.errors import DEFAULT_MESSAGE, GuardBlocked
 
 logger = logging.getLogger("guards")
 
@@ -35,6 +34,7 @@ class GuardOutcome:
     findings: list[str] = field(default_factory=list)
     block: bool = False
     rule: str = ""
+    message: str = ""  # what the user sees when blocked
 
 
 # A guard takes (text, kind) and returns a GuardOutcome.
@@ -78,7 +78,10 @@ def run_guards(text: str | None, kind: str) -> str | None:
 
         if mode == "enforce":
             if outcome.block:
-                raise GuardBlocked(rule=outcome.rule or name)
+                raise GuardBlocked(
+                    rule=outcome.rule or name,
+                    message=outcome.message or DEFAULT_MESSAGE,
+                )
 
             current = outcome.text
 
