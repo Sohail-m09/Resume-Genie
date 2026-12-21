@@ -1,7 +1,7 @@
 from llm.gemini import get_gemini_model
 from schemas.resume import Resume
 from schemas.resume_analysis import ResumeAnalysis
-
+from guards.pii import resume_json_for_prompt
 
 def analyze_resume(resume: Resume) -> ResumeAnalysis:
     """
@@ -32,7 +32,7 @@ Rules:
 7. If a section is already strong, do not invent a problem.
 
 Structured Resume:
-{resume.model_dump_json(indent=2)}
+{resume_json_for_prompt(resume)}
 """
 
     return model.invoke(prompt)

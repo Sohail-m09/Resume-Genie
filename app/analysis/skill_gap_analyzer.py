@@ -3,7 +3,7 @@ from schemas.job_description import JobDescription
 from schemas.skill_gap import SkillGapAnalysis
 from services.matching_engine import match_skills
 from llm.gemini import get_gemini_model
-
+from guards.pii import resume_json_for_prompt
 
 def detect_skill_gaps(
     resume: Resume,
@@ -70,7 +70,7 @@ Rules:
 9. Keep explanations concise.
 
 Structured Resume:
-{resume.model_dump_json(indent=2)}
+{resume_json_for_prompt(resume)}
 
 Structured Job Description:
 {job_description.model_dump_json(indent=2)}
