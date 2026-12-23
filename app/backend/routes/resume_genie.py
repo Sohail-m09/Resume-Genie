@@ -3,6 +3,9 @@ from fastapi import (
     Depends,
     HTTPException,
 )
+import logging
+from backend.services.rate_limit import genie_limit
+from backend.services.rate_limit import cover_letter_limit
 from fastapi.responses import FileResponse
 
 from backend.services.pdf_storage import find_user_pdf
@@ -27,7 +30,7 @@ router = APIRouter(
 )
 
 
-@router.post("/run")
+@router.post("/run", dependencies=[Depends(genie_limit)])
 def run_resume_genie_endpoint(
     request: ResumeGenieRequest,
     session_id: str = Depends(require_session_id),
@@ -112,6 +115,7 @@ def run_resume_genie_endpoint(
         )
 
     except Exception:
+        logging.exception("Resume Genie workflow failed")
         raise HTTPException(
             status_code=500,
             detail="Resume Genie workflow failed.",

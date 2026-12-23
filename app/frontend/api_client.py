@@ -3,6 +3,22 @@ import requests
 
 BACKEND_URL = "http://127.0.0.1:8000"
 
+def raise_for_status_with_detail(response):
+    """Like raise_for_status(), but show the server's short message."""
+    if response.status_code in (400, 413, 422, 429):
+        try:
+            detail = response.json().get("detail")
+        except ValueError:
+            detail = None
+
+        if isinstance(detail, list) and detail and isinstance(detail[0], dict):
+            detail = detail[0].get("msg")
+
+        if isinstance(detail, str):
+            raise requests.exceptions.HTTPError(detail, response=response)
+
+    response.raise_for_status()
+
 
 def upload_resume(
     file_bytes: bytes,
@@ -31,7 +47,7 @@ def upload_resume(
         timeout=120,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -58,7 +74,7 @@ def process_job_text(
         timeout=120,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -90,7 +106,7 @@ def upload_job_pdf(
         timeout=120,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -110,7 +126,7 @@ def get_resumes(
         timeout=30,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -131,7 +147,7 @@ def get_jobs(
         timeout=30,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -158,10 +174,10 @@ def run_resume_genie(
         url,
         json=payload,
         headers=headers,
-        timeout=300,
+        timeout=600,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -195,7 +211,7 @@ def ask_career_coach(
         timeout=180,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -227,7 +243,7 @@ def generate_cover_letter(
         timeout=180,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.json()
 
@@ -248,6 +264,6 @@ def download_resume_pdf(
         timeout=60,
     )
 
-    response.raise_for_status()
+    raise_for_status_with_detail(response)
 
     return response.content
