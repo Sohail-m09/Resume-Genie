@@ -1,5 +1,6 @@
 from pathlib import Path
-
+from backend.services.rate_limit import resume_upload_limit
+from guards.errors import GuardBlocked
 from fastapi import (
     APIRouter,
     Depends,
@@ -35,7 +36,7 @@ router = APIRouter(
 )
 
 
-@router.post("/upload")
+@router.post("/upload", dependencies=[Depends(resume_upload_limit)])
 async def upload_resume(
     file: UploadFile = File(...),
     session_id: str = Depends(require_session_id),
@@ -91,6 +92,10 @@ async def upload_resume(
 
     except HTTPException:
         raise
+
+    except GuardBlocked as exc:
+        cleanup_upload(str(file_path))
+        raise HTTPException(status_code=400, detail=exc.message)
 
     except Exception:
         cleanup_upload(str(file_path))

@@ -8,6 +8,7 @@ class JobTextRequest(BaseModel):
 
     job_text: str = Field(
         min_length=20,
+        max_length=20000,
         description="Job description pasted by the user.",
     )
 
