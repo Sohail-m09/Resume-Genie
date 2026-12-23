@@ -213,8 +213,6 @@ These cases are my own, so this shows the known attacks are stopped, not that no
 
 ## 🔮 Future Improvements
 
-- RAG evaluation (RAGAS)
-- End-to-end testing
 - Docker containerization
 - Cloud deployment (AWS)
 - Production-grade authentication
