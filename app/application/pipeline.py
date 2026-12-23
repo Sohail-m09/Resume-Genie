@@ -3,7 +3,7 @@ from schemas.resume import Resume
 from schemas.job_description import JobDescription
 import uuid
 import logging
-from guards.grounding import drop_unsupported_skills
+from guards.grounding import drop_unsupported_skills, keep_original_wording
 from application.resume_input import (
     process_resume_input,
 )
@@ -174,6 +174,9 @@ def run_resume_genie(
         logging.warning(
             "Unsupported skills in tailored resume: %s", unsupported_skills
         )
+
+    # The AI may choose the order; the words come from the original.
+    keep_original_wording(resume, tailored_resume) 
 
     # --------------------------------------------------
     # 6. Validate tailored resume

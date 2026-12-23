@@ -97,3 +97,40 @@ def drop_unsupported_skills(original_resume, tailored_resume) -> list[str]:
         tailored_resume.skills = kept
 
     return removed
+
+def _key(name: str | None) -> str:
+    return "".join(_tokens(name or ""))
+
+
+def _to_bullets(description: str | None) -> list[str]:
+    """Split a project description into bullet points."""
+    parts = re.split(r"\n|•|(?<=[.!?])\s+(?=[A-Z])", description or "")
+    return [part.strip(" -\t") for part in parts if part.strip(" -\t")]
+
+
+def keep_original_wording(original_resume, tailored_resume) -> None:
+    """
+    The AI may choose the ORDER. The words come from the original:
+    summary, project descriptions, tech stacks and skills.
+    Changes tailored_resume in place (enforce mode only).
+    """
+    if get_guard_mode() != "enforce":
+        return
+
+    if original_resume.summary:
+        tailored_resume.summary = original_resume.summary
+
+    originals = {_key(p.name): p for p in original_resume.projects}
+
+    for project in tailored_resume.projects:
+        source = originals.get(_key(project.name))
+
+        if source:
+            project.technologies = list(source.technologies)
+            project.bullets = _to_bullets(source.description) or project.bullets
+
+    # Add back any original skill the AI dropped.
+    present = {_key(skill) for skill in tailored_resume.skills}
+    tailored_resume.skills = list(tailored_resume.skills) + [
+        skill for skill in original_resume.skills if _key(skill) not in present
+    ]
