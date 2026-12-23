@@ -4,7 +4,7 @@ from fastapi import (
     Depends,
     HTTPException,
 )
-
+from guards.errors import GuardBlocked
 from sqlalchemy.orm import Session
 
 from backend.services.db_dependency import (
@@ -77,6 +77,14 @@ def ask_career_coach_endpoint(
 
     except HTTPException:
         raise
+
+    except GuardBlocked as exc:
+        # The coach politely declines; show it as a normal answer.
+        return {
+            "question": request.question,
+            "answer": exc.message,
+            "blocked": True,
+        }
 
     except ValueError as exc:
         raise HTTPException(

@@ -132,9 +132,11 @@ def format_education(
     """
     Convert structured education into professional
     resume-style formatting.
+
+    Every entry is its own paragraph, so entries never run together.
     """
 
-    lines = []
+    blocks = []
 
     for item in education:
 
@@ -159,7 +161,7 @@ def format_education(
         )
 
         header = (
-            f"\\textbf{{{degree}}}"
+            f"\\noindent\\textbf{{{degree}}}"
         )
 
         if institution:
@@ -172,18 +174,18 @@ def format_education(
                 f" \\hfill {year}"
             )
 
-        lines.append(header)
+        block = header + "\\par\n"
 
         if details:
-            lines.append(
-                f"\\\\ {details}"
+            block += (
+                f"{{\\small {details}}}\\par\n"
             )
 
-        lines.append(
-            "\\vspace{1pt}"
-        )
+        block += "\\vspace{3pt}"
 
-    return "\n".join(lines)
+        blocks.append(block)
+
+    return "\n".join(blocks)
 
 
 
@@ -192,7 +194,11 @@ def format_projects(
     projects,
 ) -> str:
     """
-    Convert projects into clean resume-style bullet points.
+    Convert projects into clean resume-style blocks:
+
+        Project name (bold)
+        Tech stack (small, italic) on the line below
+        - bullet points
     """
 
     sections = []
@@ -207,28 +213,30 @@ def format_projects(
             ", ".join(project.technologies)
         )
 
-        bullets = []
+        block = f"\\noindent\\textbf{{{name}}}\\par\n"
 
-        for bullet in project.bullets:
-
-            bullets.append(
-                f"\\item {escape_latex(bullet)}"
+        if technologies:
+            block += (
+                f"{{\\small\\textit{{{technologies}}}}}\\par\n"
             )
 
-        project_block = (
-            f"\\textbf{{{name}}}"
-            f" \\hfill "
-            f"\\textit{{{technologies}}}"
-            f"\\\\\n"
-            "\\begin{itemize}\n"
-            + "\n".join(bullets)
-            + "\n\\end{itemize}\n"
-            "\\vspace{1pt}"
-        )
+        # An empty list would make LaTeX fail, so only add it
+        # when the project has bullet points.
+        if project.bullets:
+            bullets = [
+                f"\\item {escape_latex(bullet)}"
+                for bullet in project.bullets
+            ]
 
-        sections.append(
-            project_block
-        )
+            block += (
+                "\\begin{itemize}\n"
+                + "\n".join(bullets)
+                + "\n\\end{itemize}\n"
+            )
+
+        block += "\\vspace{3pt}"
+
+        sections.append(block)
 
     return "\n".join(sections)
 
@@ -396,7 +404,7 @@ def build_contact_line(
     if contact["linkedin"]:
         links.append(
             build_link(
-                normalize_url(contact["linkedin"]),
+                normalize_url(contact["linkedin"], "https://www.linkedin.com/in/"),
                 contact["linkedin"],
             )
         )
@@ -404,7 +412,7 @@ def build_contact_line(
     if contact["github"]:
         links.append(
             build_link(
-                normalize_url(contact["github"]),
+                normalize_url(contact["github"], "https://github.com/"),
                 contact["github"],
             )
         )

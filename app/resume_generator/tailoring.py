@@ -1,4 +1,4 @@
-
+from guards.pii import resume_json_for_prompt
 from pydantic import BaseModel, Field
 from schemas.resume import Resume
 from schemas.job_description import JobDescription
@@ -126,7 +126,7 @@ The goal is to improve relevance and presentation without
 creating false claims.
 
 Candidate Resume:
-{resume.model_dump_json(indent=2)}
+{resume_json_for_prompt(resume)}
 
 Job Description:
 {job_description.model_dump_json(indent=2)}
@@ -208,7 +208,7 @@ Use the tailoring plan as the instructions for prioritization
 and presentation.
 
 ORIGINAL RESUME:
-{resume.model_dump_json(indent=2)}
+{resume_json_for_prompt(resume)}
 
 JOB DESCRIPTION:
 {job_description.model_dump_json(indent=2)}

@@ -22,7 +22,10 @@ _ESCAPE_PATTERN = re.compile(
 EMAIL_PATTERN = re.compile(
     r"^[A-Za-z0-9._+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$"
 )
-URL_PATTERN = re.compile(r"^https?://[A-Za-z0-9\-._~/:?=+]+$")
+URL_PATTERN = re.compile(
+    r"^https?://[A-Za-z0-9\-]+(\.[A-Za-z0-9\-]+)+([/:?][A-Za-z0-9\-._~/:?=+]*)?$"
+)
+HANDLE_PATTERN = re.compile(r"^[A-Za-z0-9\-_]+$")
 
 
 def escape_latex(text) -> str:
@@ -39,11 +42,13 @@ def escape_latex(text) -> str:
     )
 
 
-def normalize_url(value: str) -> str | None:
+def normalize_url(value: str, profile_base: str | None = None):
     """Return a safe https URL, or None if it looks unsafe."""
     url = value.strip()
 
-    if not url.startswith(("http://", "https://")):
+    if profile_base and HANDLE_PATTERN.match(url):
+        url = profile_base + url  # a bare username
+    elif not url.startswith(("http://", "https://")):
         url = "https://" + url
 
     return url if URL_PATTERN.match(url) else None

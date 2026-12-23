@@ -1,6 +1,7 @@
 from schemas.resume import Resume
 from llm.gemini import get_gemini_model
-
+from guards.core import run_guards 
+from guards.pii import restore_contact_details
 
 def extract_resume(resume_text: str) -> Resume:
     """
@@ -12,7 +13,8 @@ def extract_resume(resume_text: str) -> Resume:
     Returns:
         Structured and validated Resume object.
     """
-
+    original_text = resume_text
+    resume_text = run_guards(resume_text, kind="resume")
     model = get_gemini_model()
 
     structured_model = model.with_structured_output(
@@ -39,4 +41,7 @@ Resume:
 {resume_text}
 """
 
-    return structured_model.invoke(prompt)
+    resume = structured_model.invoke(prompt)
+
+    # The model only saw placeholders; put the real email/phone back.
+    return restore_contact_details(resume, original_text, resume_text)

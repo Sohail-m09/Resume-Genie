@@ -2,7 +2,7 @@ from schemas.resume import Resume
 from schemas.job_description import JobDescription
 from schemas.resume_analysis import ProjectStrengthening
 from llm.gemini import get_gemini_model
-
+from guards.pii import resume_json_for_prompt
 
 def strengthen_projects(
     resume: Resume,
@@ -43,7 +43,7 @@ Rules:
    than forcing a connection.
 
 Structured Resume:
-{resume.model_dump_json(indent=2)}
+{resume_json_for_prompt(resume)}
 
 Structured Job Description:
 {job_description.model_dump_json(indent=2)}

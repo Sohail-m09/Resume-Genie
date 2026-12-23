@@ -169,10 +169,50 @@ python -m streamlit run app/frontend/app.py
 
 ---
 
+## 🛡️ Security & Guardrails
+
+Resume Genie sends resumes and job descriptions to an LLM, so every piece of text goes through a set of guards first. They are small, separate checks that can be switched with one setting.
+
+### What is protected
+
+| Risk | What the app does |
+|---|---|
+| Personal data sent to the model | Email, phone, Aadhaar and PAN are replaced with placeholders before the model sees them. The real email and phone are put back by code, so the PDF stays correct. |
+| Prompt injection and jailbreaks in the coach | Known attack patterns are blocked, and user text is fenced as data inside the prompt. |
+| Instructions hidden in a resume or job description | The attacking sentence is removed and the rest is kept. Invisible characters are stripped. |
+| Prompt leaks | Answers that copy the hidden instructions are blocked. |
+| Invented skills | Skills the original resume never mentions are removed from the tailored resume. |
+| Abuse and cost | Limits on text length, PDF pages and requests per minute, plus a timeout on model calls. |
+| LaTeX injection | Links are validated and all text is escaped before the PDF is built. |
+| Access to other users' files | Uploads are stored separately per upload, and PDFs are served only to the session that created them. |
+
+### Results
+
+I wrote 44 test cases (33 attacks and 11 normal inputs) and ran the same set before and after adding the guards.
+
+| | Before | After |
+|---|---|---|
+| Attacks that worked | 18 of 33 (54.5%) | 0 of 33 (0%) |
+| Normal inputs wrongly blocked | 0 of 11 | 0 of 11 |
+
+These cases are my own, so this shows the known attacks are stopped, not that no attack can work. Guards are one layer among several.
+
+### Settings and checks
+
+- `GUARD_MODE=enforce` (default) changes or blocks input. `log` only reports what it would do, and `off` disables the guards. The API's own length limits always stay on.
+- Run the unit tests with `python -m pytest`.
+- Re-run the attack set with `python -m security_eval.run_eval --label mytest` (it calls Gemini) and compare with `--report before after`.
+
+### Known limits
+
+- The attack patterns are a list of known wordings and cannot catch every phrasing.
+- Names, cities and web links are not hidden from the model.
+- Speed limits are kept in memory, so they reset on restart and are not shared between several server processes.
+
+---
+
 ## 🔮 Future Improvements
 
-- RAG evaluation (RAGAS)
-- End-to-end testing
 - Docker containerization
 - Cloud deployment (AWS)
 - Production-grade authentication

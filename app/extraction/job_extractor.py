@@ -1,7 +1,10 @@
 from schemas.job_description import JobDescription
 from llm.gemini import get_gemini_model
+from guards.core import run_guards
+
 
 def extract_job_description(job_text: str) -> JobDescription:
+    job_text = run_guards(job_text, kind="job")
     model = get_gemini_model()
 
     structured_model = model.with_structured_output(
