@@ -3,6 +3,7 @@ from fastapi import (
     Depends,
     HTTPException,
 )
+from backend.services.rate_limit import cover_letter_limit
 from backend.services.session_dependency import require_session_id
 from sqlalchemy.orm import Session
 
@@ -29,7 +30,7 @@ router = APIRouter(
 )
 
 
-@router.post("/generate")
+@router.post("/generate", dependencies=[Depends(cover_letter_limit)])
 def generate_cover_letter_endpoint(
     request: CoverLetterRequest,
     session_id: str = Depends(require_session_id),

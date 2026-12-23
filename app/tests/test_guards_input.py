@@ -130,6 +130,11 @@ def test_log_mode_does_not_block_attacks(monkeypatch):
     assert run_guards(text, kind="question") == text
 
 
-def test_all_three_guards_are_registered():
+def test_all_guards_are_registered():
     names = [guard.__name__ for guard in core.GUARDS]
-    assert names == ["sanitize_guard", "injection_guard", "pii_guard"]
+    assert names == [
+        "limits_guard",
+        "sanitize_guard",
+        "injection_guard",
+        "pii_guard",
+    ]

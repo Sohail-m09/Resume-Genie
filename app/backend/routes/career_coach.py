@@ -4,6 +4,7 @@ from fastapi import (
     Depends,
     HTTPException,
 )
+from backend.services.rate_limit import coach_limit
 from guards.errors import GuardBlocked
 from sqlalchemy.orm import Session
 
@@ -30,7 +31,7 @@ router = APIRouter(
 )
 
 
-@router.post("/ask")
+@router.post("/ask", dependencies=[Depends(coach_limit)])
 def ask_career_coach_endpoint(
     request: CareerCoachRequest,
     session_id: str = Depends(require_session_id),

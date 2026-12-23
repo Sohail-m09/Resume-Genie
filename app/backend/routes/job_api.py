@@ -1,5 +1,6 @@
 from pathlib import Path
-
+from backend.services.rate_limit import job_upload_limit
+from guards.errors import GuardBlocked
 from fastapi import (
     APIRouter,
     Depends,
@@ -40,7 +41,7 @@ router = APIRouter(
 )
 
 
-@router.post("/text")
+@router.post("/text", dependencies=[Depends(job_upload_limit)])
 def upload_job_text(
     request: JobTextRequest,
     session_id: str = Depends(require_session_id),
@@ -73,6 +74,9 @@ def upload_job_text(
             ),
         }
 
+    except GuardBlocked as exc:
+        raise HTTPException(status_code=400, detail=exc.message)
+
     except Exception:
         raise HTTPException(
             status_code=500,
@@ -80,7 +84,7 @@ def upload_job_text(
         )
 
 
-@router.post("/pdf")
+@router.post("/pdf", dependencies=[Depends(job_upload_limit)])
 async def upload_job_pdf(
     file: UploadFile = File(...),
     session_id: str = Depends(require_session_id),
@@ -141,6 +145,9 @@ async def upload_job_pdf(
 
     except HTTPException:
         raise
+
+    except GuardBlocked as exc:
+        raise HTTPException(status_code=400, detail=exc.message)
 
     except Exception:
         raise HTTPException(
